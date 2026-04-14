@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Les petites bêtes et les animaux — Lecture interactive</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; background: #f5f5f0; padding: 1rem; }
+#app { max-width: 860px; margin: 0 auto; }
+#header { text-align: center; margin-bottom: 1.25rem; padding-top: 1rem; }
+#header h1 { font-size: 22px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+#header p { font-size: 14px; color: #666; }
+#animal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px; margin-bottom: 1.25rem; }
+.animal-btn {
+  background: #fff;
+  border: 1.5px solid #e0e0d8;
+  border-radius: 12px;
+  padding: 8px 4px;
+  cursor: pointer;
+  text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.animal-btn:hover { border-color: #aaa; background: #fafaf7; }
+.animal-btn.active { border-color: #1D9E75; background: #E1F5EE; }
+.animal-btn .emoji { font-size: 28px; line-height: 1; }
+.animal-btn .nom { font-size: 11px; font-weight: 600; color: #222; line-height: 1.3; }
+#lecture-zone {
+  background: #fff;
+  border: 1px solid #e0e0d8;
+  border-radius: 14px;
+  padding: 1.5rem;
+  display: none;
+}
+#animal-header { display: flex; align-items: center; gap: 16px; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #e0e0d8; }
+#animal-big-emoji { font-size: 60px; line-height: 1; }
+#animal-info h2 { font-size: 24px; font-weight: 600; color: #1a1a1a; }
+#animal-info .categorie { font-size: 13px; color: #888; margin-top: 3px; }
+#texte-lecture { font-size: 18px; line-height: 2.1; color: #1a1a1a; margin-bottom: 1.25rem; }
+#texte-lecture b { font-weight: 600; color: #0F6E56; }
+#audio-controls { display: flex; gap: 10px; }
+#btn-play {
+  display: flex; align-items: center; gap: 8px; justify-content: center;
+  background: #E1F5EE;
+  border: 2px solid #1D9E75;
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-size: 16px; font-weight: 600; color: #0F6E56;
+  cursor: pointer; flex: 1;
+  transition: background 0.15s;
+}
+#btn-play:hover { background: #9FE1CB; }
+#btn-play:disabled { opacity: 0.5; cursor: not-allowed; }
+#btn-stop {
+  display: flex; align-items: center; gap: 8px; justify-content: center;
+  background: #fdf0f0;
+  border: 2px solid #e08080;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 16px; font-weight: 600; color: #b94040;
+  cursor: pointer;
+  transition: background 0.15s;
+  display: none;
+}
+#btn-stop:hover { background: #f5c5c5; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <h1>🐛 Les petites bêtes et les animaux</h1>
+    <p>Clique sur un animal pour lire son texte et l'écouter</p>
+  </div>
+  <div id="animal-grid"></div>
+  <div id="lecture-zone">
+    <div id="animal-header">
+      <div id="animal-big-emoji"></div>
+      <div id="animal-info">
+        <h2 id="animal-titre"></h2>
+        <div class="categorie" id="animal-categorie"></div>
+      </div>
+    </div>
+    <div id="texte-lecture"></div>
+    <div id="audio-controls">
+      <button id="btn-play" onclick="toggleLecture()">🔊 Écouter le texte</button>
+      <button id="btn-stop" onclick="arreterLecture()">⏹ Arrêter</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const animaux = [
+  { nom: "La couleuvre", emoji: "🐍", categorie: "Reptile",
+    texte: "La couleuvre est un <b>serpent</b> qui vit au Québec. Elle est longue et mince, avec des écailles lisses. Elle aime se chauffer au soleil sur les pierres et les rochers. Elle mange des grenouilles, des souris et de petits poissons. Elle n'est pas dangereuse pour les humains. Quand elle a peur, elle peut faire semblant d'être morte. Elle glisse sur le sol en faisant des courbes. En hiver, elle dort sous la terre jusqu'au printemps." },
+  { nom: "Le mulot", emoji: "🐭", categorie: "Mammifère",
+    texte: "Le mulot est un petit <b>rongeur</b> brun avec le ventre blanc. Il est à peu près de la taille d'un doigt. Il a de grandes oreilles, de grands yeux ronds et une longue queue. Il vit dans les champs, les jardins et les forêts. Il creuse des trous dans la terre pour dormir et se cacher. Il mange des graines, des fruits et des insectes. Il fait des réserves de nourriture pour l'hiver. Il peut grimper et sauter pour fuir ses ennemis. Parfois, quand il fait froid, il entre dans les maisons pour se réchauffer." },
+  { nom: "La limace", emoji: "🐌", categorie: "Mollusque",
+    texte: "La limace est un animal <b>mou et gluant</b>, sans pattes et sans coquille. Elle peut être grise, noire, brune ou orange. Elle vit dans les endroits humides, sous les pierres et les feuilles mortes. Elle mange des feuilles, des champignons et des légumes du jardin. Elle laisse une trace brillante et collante derrière elle quand elle se déplace. Elle sort surtout la nuit et après la pluie. Elle respire par un petit trou sur le côté de son corps. Les jardiniers ne l'aiment pas beaucoup car elle mange leurs légumes." },
+  { nom: "L'escargot", emoji: "🐌", categorie: "Mollusque",
+    texte: "L'escargot ressemble à la limace, mais il porte une <b>coquille</b> en spirale sur son dos. Quand il a peur, il rentre tout son corps dans sa coquille. Il aime les endroits humides et sort surtout après la pluie. Il se déplace très lentement sur un pied mou et gluant. Il mange des feuilles, des plantes et des champignons. En hiver, il ferme sa coquille et dort jusqu'au printemps. Les escargots peuvent vivre plusieurs années. Certaines personnes mangent des escargots cuisinés." },
+  { nom: "Le hérisson", emoji: "🦔", categorie: "Mammifère",
+    texte: "Le hérisson a le dos couvert de <b>piquants</b> solides et pointus. Quand il a peur, il se roule en boule pour se protéger. Il vit dans les jardins, les forêts et les haies. Il sort surtout la nuit pour chercher à manger. Il mange des insectes, des vers de terre, des limaces et des baies. Il est très utile au jardin car il mange les animaux qui abîment les plantes. En automne, il mange beaucoup pour grossir. Ensuite, il dort tout l'hiver dans un nid de feuilles. C'est ce qu'on appelle l'<b>hibernation</b>." },
+  { nom: "Le ver de terre", emoji: "🪱", categorie: "Annélide",
+    texte: "Le ver de terre est un animal long et mou qui vit sous la <b>terre</b>. Il n'a pas d'yeux ni de pattes. Il avance en creusant des tunnels dans le sol. Il mange des feuilles mortes et de la terre. Ses tunnels permettent à l'air et à l'eau d'entrer dans le sol. C'est pour ça que le ver de terre est très utile pour les jardins et les fermes. Il rend la terre plus riche et plus facile à creuser. Après la pluie, on peut le voir ramper à la surface du sol. Les oiseaux adorent en manger." },
+  { nom: "La tique", emoji: "🕷️", categorie: "Arachnide",
+    texte: "La tique est un très petit animal brun, de la taille d'un grain de sésame. Elle vit dans les hautes herbes, les buissons et les forêts. Elle attend sur une plante qu'un animal ou une personne passe. Elle s'accroche alors à la peau et se nourrit de <b>sang</b>. Elle peut rendre malade si on ne l'enlève pas rapidement. Après une promenade dans les bois, il faut toujours vérifier sa peau. Si on en trouve une, il faut l'enlever avec un petit outil spécial. Il ne faut jamais l'écraser entre ses doigts." },
+  { nom: "La mouche", emoji: "🪰", categorie: "Insecte",
+    texte: "La mouche est un insecte avec <b>deux ailes</b> transparentes. Elle vole très vite et se pose partout. Elle mange des aliments sucrés, de la viande et des déchets. Elle peut transporter des microbes sur ses pattes et rendre les aliments mauvais. Elle se frotte souvent les pattes, comme si elle se lavait les mains. Elle pond ses œufs sur de la nourriture ou des ordures. Ses bébés s'appellent des asticots. Elle a de très grands yeux qui lui permettent de voir dans toutes les directions. C'est pour ça qu'elle est difficile à attraper." },
+  { nom: "Le maringouin", emoji: "🦟", categorie: "Insecte",
+    texte: "Le maringouin est un petit insecte qui fait un bruit aigu quand il vole. C'est seulement la <b>femelle</b> qui pique les humains et les animaux. Elle a besoin de sang pour pondre ses œufs. Le maringouin vit près des endroits où il y a de l'eau, comme les mares et les fossés. Ses piqûres font des petits boutons rouges qui démangent. On peut se protéger avec un produit spécial qu'on met sur la peau. Il est surtout actif au coucher du soleil et le soir. En hiver, il disparaît complètement jusqu'au printemps." },
+  { nom: "La guêpe", emoji: "🐝", categorie: "Insecte",
+    texte: "La guêpe a le corps <b>rayé jaune et noir</b>. Elle peut piquer plusieurs fois car elle ne perd pas son dard. Elle mange des insectes et des aliments sucrés comme les fruits et les jus. Elle construit son nid avec une sorte de papier qu'elle fabrique elle-même. Les guêpes vivent en grand groupe autour de leur reine. Il ne faut pas agiter les bras près d'une guêpe, sinon elle peut piquer. Elle attaque surtout quand elle se sent en danger. Les guêpes sont utiles car elles mangent beaucoup d'insectes nuisibles." },
+  { nom: "Le frelon", emoji: "🐝", categorie: "Insecte",
+    texte: "Le frelon ressemble à la guêpe, mais il est beaucoup plus <b>grand</b>. Il peut mesurer presque trois centimètres. Il a le corps brun et jaune. Il mange des insectes et du nectar de fleurs. Il construit de grands nids ronds dans les arbres ou sous les toits. Sa piqûre est très douloureuse. En groupe, les frelons peuvent être dangereux. Il ne faut jamais s'approcher d'un nid de frelons. Si tu en trouves un, il faut prévenir un adulte ou un spécialiste." },
+  { nom: "Le papillon", emoji: "🦋", categorie: "Insecte",
+    texte: "Le papillon a de belles <b>ailes colorées</b> couvertes de minuscules écailles. Il boit le nectar des fleurs avec sa longue trompe. Sa vie commence comme un œuf, puis il devient une chenille. La chenille mange beaucoup, puis elle s'enferme dans un cocon. À l'intérieur, elle se transforme et devient un papillon. Cette transformation s'appelle la <b>métamorphose</b>. En volant de fleur en fleur, le papillon aide les plantes à faire des graines. Certains papillons voyagent très loin en automne pour fuir le froid." },
+  { nom: "Le mille-pattes", emoji: "🐛", categorie: "Myriapode",
+    texte: "Le mille-pattes a un long corps avec <b>beaucoup de pattes</b>. Il n'en a pas vraiment mille, mais parfois plus de cent! Il vit sous les pierres, les feuilles mortes et dans la terre humide. Il aime les endroits sombres et frais. Il mange des feuilles mortes et de la matière en décomposition. Quand il a peur, certains se roulent en spirale. D'autres libèrent une odeur très forte pour éloigner leurs ennemis. Il est utile dans la nature car il aide à transformer les feuilles mortes en bonne terre." },
+  { nom: "La grenouille", emoji: "🐸", categorie: "Amphibien",
+    texte: "La grenouille vit près de <b>l'eau</b> et dans les endroits humides. Elle commence sa vie comme un tout petit œuf dans l'eau. Elle devient d'abord un têtard avec une queue. Peu à peu, sa queue disparaît et elle devient une grenouille. Elle mange des insectes qu'elle attrape avec sa longue langue collante et rapide. Elle peut sauter très loin par rapport à sa petite taille. Elle peut aussi nager très bien. En hiver, elle s'enfonce dans la boue et dort. Au printemps, les grenouilles font de grands bruits qu'on appelle des <b>coassements</b>." },
+  { nom: "La fourmi", emoji: "🐜", categorie: "Insecte",
+    texte: "La fourmi vit avec des milliers d'autres fourmis dans une <b>fourmilière</b>. Chaque fourmi a un travail : certaines cherchent de la nourriture, d'autres gardent le nid. La reine, elle, pond tous les œufs. Les fourmis mangent des graines, du sucre et des insectes morts. Elles se parlent grâce à des odeurs spéciales. Elles sont très fortes et peuvent porter des charges bien plus lourdes qu'elles. Elles creusent des tunnels sous la terre pour y vivre. Les fourmis sont très utiles car elles nettoient la nature en mangeant les restes d'autres animaux." },
+  { nom: "L'araignée", emoji: "🕷️", categorie: "Arachnide",
+    texte: "L'araignée n'est pas un insecte. C'est une <b>arachnide</b>, comme la tique. Elle a huit pattes et souvent huit yeux. Elle fabrique de la soie avec son ventre pour tisser des <b>toiles</b>. Elle tend sa toile pour attraper des insectes qui y restent collés. Elle mange ensuite ses proies grâce à son venin. La plupart des araignées du Québec ne sont pas dangereuses pour les humains. Au contraire, elles sont utiles car elles mangent beaucoup de mouches et de moustiques. Le matin, leurs toiles sont couvertes de belles gouttelettes de rosée." },
+  { nom: "La chenille", emoji: "🐛", categorie: "Larve d'insecte",
+    texte: "La chenille est le <b>bébé</b> d'un papillon. Elle sort d'un tout petit œuf. Elle passe ses journées à manger des feuilles pour grossir. Elle a un corps mou avec beaucoup de petites pattes. De temps en temps, elle change de peau pour grandir. Quand elle est assez grosse, elle s'enferme dans un cocon appelé une <b>chrysalide</b>. À l'intérieur, son corps se transforme complètement. Quelques semaines plus tard, un beau papillon en sort. Certaines chenilles ont des poils qui piquent. D'autres ont de belles couleurs vives pour avertir les oiseaux qu'elles sont mauvaises à manger." },
+  { nom: "La mouche à fruits", emoji: "🪰", categorie: "Insecte",
+    texte: "La mouche à fruits est une toute <b>petite mouche</b>, beaucoup plus petite qu'une mouche ordinaire. Elle est attirée par les fruits trop mûrs, les légumes et les boissons sucrées. On la voit souvent voler autour des fruits dans la cuisine. Elle pond ses œufs sur les fruits qui commencent à pourrir. Elle se multiplie très vite. Pour s'en débarrasser, il faut mettre les fruits au réfrigérateur et vider les poubelles souvent. Elle n'est pas dangereuse, mais elle est très agaçante. Les scientifiques l'utilisent beaucoup pour faire des expériences en biologie." },
+  { nom: "La mante religieuse", emoji: "🦗", categorie: "Insecte",
+    texte: "La mante religieuse est un insecte vert ou brun, long et mince. Elle reste <b>immobile</b> pendant très longtemps en attendant sa proie. Quand un insecte passe près d'elle, elle l'attrape très vite avec ses grandes pattes avant. Elle peut tourner la tête pour regarder autour d'elle, ce que peu d'insectes peuvent faire. Elle mange des mouches, des grillons et parfois même de petites grenouilles. Sa couleur lui permet de se cacher dans les feuilles et les herbes. La femelle est plus grande que le mâle. Elle pond ses œufs dans une sorte de mousse qui les protège du froid." },
+  { nom: "Le cloporte", emoji: "🦎", categorie: "Crustacé",
+    texte: "Le cloporte est un petit animal gris avec une carapace en plusieurs morceaux. Il vit sous les <b>pierres, l'écorce des arbres et le bois humide</b>. Il aime les endroits sombres et très humides. Il mange des feuilles mortes, du bois pourri et des champignons. En mangeant ces matières, il aide à fabriquer de la bonne terre. Certains cloportes peuvent se rouler en boule quand ils ont peur. Même s'il ressemble à un insecte, le cloporte est en réalité de la même famille que le homard et la crevette. Il est complètement sans danger pour les humains." }
+];
+
+let utterance = null;
+let animalActif = null;
+let enLecture = false;
+let enPause = false;
+
+function toggleLecture() {
+  if (!animalActif) return;
+
+  if (enLecture && !enPause) {
+    speechSynthesis.pause();
+    enPause = true;
+    document.getElementById('btn-play').innerHTML = '▶️ Continuer';
+    return;
+  }
+
+  if (enPause) {
+    speechSynthesis.resume();
+    enPause = false;
+    document.getElementById('btn-play').innerHTML = '⏸ Pause';
+    return;
+  }
+
+  if (utterance) speechSynthesis.cancel();
+  const texteNu = document.getElementById('texte-lecture').innerText;
+  utterance = new SpeechSynthesisUtterance(animalActif.nom + '. ' + texteNu);
+  utterance.lang = 'fr-FR';
+  utterance.rate = 0.82;
+  utterance.pitch = 1;
+
+  enLecture = true;
+  enPause = false;
+  document.getElementById('btn-play').innerHTML = '⏸ Pause';
+  document.getElementById('btn-stop').style.display = 'flex';
+
+  utterance.onend = () => {
+    enLecture = false;
+    enPause = false;
+    document.getElementById('btn-play').innerHTML = '🔊 Écouter encore';
+    document.getElementById('btn-stop').style.display = 'none';
+  };
+
+  utterance.onerror = () => {
+    enLecture = false;
+    enPause = false;
+    document.getElementById('btn-play').innerHTML = '🔊 Écouter le texte';
+    document.getElementById('btn-stop').style.display = 'none';
+  };
+
+  speechSynthesis.speak(utterance);
+}
+
+function arreterLecture() {
+  speechSynthesis.cancel();
+  enLecture = false;
+  enPause = false;
+  document.getElementById('btn-play').innerHTML = '🔊 Écouter le texte';
+  document.getElementById('btn-stop').style.display = 'none';
+}
+
+function afficherAnimal(index) {
+  arreterLecture();
+  const a = animaux[index];
+  animalActif = a;
+  document.querySelectorAll('.animal-btn').forEach((b,i) => b.classList.toggle('active', i === index));
+  document.getElementById('animal-big-emoji').textContent = a.emoji;
+  document.getElementById('animal-titre').textContent = a.nom;
+  document.getElementById('animal-categorie').textContent = a.categorie;
+  document.getElementById('texte-lecture').innerHTML = a.texte;
+  document.getElementById('lecture-zone').style.display = 'block';
+  document.getElementById('btn-play').innerHTML = '🔊 Écouter le texte';
+  document.getElementById('lecture-zone').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+const grid = document.getElementById('animal-grid');
+animaux.forEach((a, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'animal-btn';
+  btn.innerHTML = `<span class="emoji">${a.emoji}</span><span class="nom">${a.nom}</span>`;
+  btn.onclick = () => afficherAnimal(i);
+  grid.appendChild(btn);
+});
+</script>
+</body>
+</html>
